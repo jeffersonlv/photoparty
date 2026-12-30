@@ -8,6 +8,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -45,6 +47,17 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         // Nunca registrar senhas/tokens no log de validação.
+        // Página não encontrada: registra IP e caminho no log de segurança (sem query string,
+        // porque /media tem assinatura nela) e segue o tratamento normal.
+        $exceptions->renderable(function (NotFoundHttpException $e, Request $request) {
+            Log::channel('security')->warning('404 não encontrado', [
+                'ip' => $request->ip(),
+                'path' => '/'.ltrim($request->path(), '/'),
+            ]);
+
+            return null;
+        });
+
         $exceptions->dontFlash([
             'current_password',
             'password',

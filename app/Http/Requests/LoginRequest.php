@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -37,7 +38,15 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey(), 60);
 
-            AuditLog::record('auth.login_failed', meta: ['email_hash' => hash('sha256', Str::lower((string) $this->input('email')))]);
+            $emailHash = hash('sha256', Str::lower((string) $this->input('email')));
+
+            AuditLog::record('auth.login_failed', meta: ['email_hash' => $emailHash]);
+
+            // Log de segurança com o IP (o sentry usa para detectar ataques). E-mail só como hash.
+            Log::channel('security')->warning('Auth failure', [
+                'email_hash' => $emailHash,
+                'ip' => $this->ip(),
+            ]);
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),

@@ -134,7 +134,9 @@ it('logs and throttles bursts of 404 on /media', function () {
     $logger->shouldReceive('warning')->once()->withArgs(fn ($message, $context) => str_contains($message, '/media')
         && $context['misses'] === GuardMediaNotFound::MAX_MISSES_PER_MINUTE
         && ! str_contains($context['path'], 'signature'));
-    Log::shouldReceive('channel')->with('security')->once()->andReturn($logger);
+    // Cada 404 também registra IP e caminho no log de segurança (bootstrap/app.php).
+    $logger->shouldReceive('warning')->zeroOrMoreTimes()->withArgs(fn ($message) => $message === '404 não encontrado');
+    Log::shouldReceive('channel')->with('security')->andReturn($logger);
 
     $this->actingAs($this->ownerA);
 

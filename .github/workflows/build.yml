@@ -35,6 +35,9 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
       - run: npx vitest run
+        env:
+          # O laravel-vite-plugin recusa o servidor do Vite em CI; aqui ele só roda os testes.
+          LARAVEL_BYPASS_ENV_CHECK: 1
 
   build:
     needs: test

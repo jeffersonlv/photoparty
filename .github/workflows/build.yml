@@ -35,6 +35,9 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test
       - run: npx vitest run
+        env:
+          # O laravel-vite-plugin recusa o servidor do Vite em CI; aqui ele só roda os testes.
+          LARAVEL_BYPASS_ENV_CHECK: 1
 
   build:
     needs: test
@@ -49,6 +52,15 @@ jobs:
           node-version: '22'
           cache: npm
 
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd
+          coverage: none
+
+      # O Tailwind lê as views de paginação do Laravel em vendor/; sem elas, o CSS sai incompleto.
+      - run: composer install --no-dev --no-scripts --no-interaction --prefer-dist --no-progress
       - run: npm ci
       - run: npm run build
 
